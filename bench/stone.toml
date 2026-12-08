@@ -1,0 +1,8 @@
+# the benchmark, which uses the package as programs do
+[package]
+name = "deflate_bench"
+version = "0.1.0"
+stone = "0.4.7"
+
+[dependencies]
+deflate = { path = ".." }

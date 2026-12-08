@@ -1,0 +1,60 @@
+// Times and checks the stone port of miniz_oxide:
+//
+//     deflate bench <file> <iterations> <level> <output prefix>
+//     deflate decode <raw|zlib|gzip> <input> <output>
+//
+// `bench` prints `size compressed compress_seconds decompress_seconds` for raw DEFLATE (the best
+// of the iterations) and writes `<prefix>.raw`, `.zlib`, and `.gzip`, so a harness can compare
+// them with miniz_oxide's. `decode` writes what another encoder's output decompresses to.
+use fs
+use os
+use deflate
+use time
+
+fn usage():
+    eprint("usage: deflate bench <file> <iterations> <level> <output prefix>")
+    eprint("       deflate decode <raw|zlib|gzip> <input> <output>")
+    os.exit(2)
+
+fn bench(path: str, iterations: int, level: int, prefix: str):
+    data = fs.read_bytes(path).unwrap()
+    best_compress = 1.0e9
+    packed = b""
+    for _ in range(iterations):
+        start = time.clock()
+        packed = deflate.compress(data, level)
+        best_compress = best_compress.min(time.clock() - start)
+    best_decompress = 1.0e9
+    for _ in range(iterations):
+        start = time.clock()
+        unpacked = deflate.decompress(packed).unwrap()
+        best_decompress = best_decompress.min(time.clock() - start)
+        assert unpacked == data, "the round trip changed the data"
+    fs.write_bytes(prefix + ".raw", packed).unwrap()
+    fs.write_bytes(prefix + ".zlib", deflate.zlib_compress(data, level)).unwrap()
+    fs.write_bytes(prefix + ".gzip", deflate.gzip_compress(data, level)).unwrap()
+    print(data.len(), packed.len(), best_compress, best_decompress)
+
+fn decode(kind: str, input: str, output: str):
+    data = fs.read_bytes(input).unwrap()
+    result = deflate.decompress(data)
+    if kind == "zlib":
+        result = deflate.zlib_decompress(data)
+    elif kind == "gzip":
+        result = deflate.gzip_decompress(data)
+    elif kind != "raw":
+        usage()
+    match result:
+        case ok(plain):
+            fs.write_bytes(output, plain).unwrap()
+        case err(e):
+            eprint("error: {e}")
+            os.exit(1)
+
+a = args()
+if a.len() == 5 and a[0] == "bench":
+    bench(a[1], int(a[2]).unwrap(), int(a[3]).unwrap(), a[4])
+elif a.len() == 4 and a[0] == "decode":
+    decode(a[1], a[2], a[3])
+else:
+    usage()

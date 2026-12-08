@@ -1,0 +1,15 @@
+[package]
+name = "deflate-harness"
+version = "0.1.0"
+edition = "2024"
+publish = false
+description = "Checks the stone port of miniz_oxide against the crate and times it against zlib-rs"
+
+[dependencies]
+flate2 = "=1.1.11"
+miniz_oxide = "=0.9.1"
+zlib-rs = "=0.6.9"
+
+[profile.release]
+codegen-units = 1
+lto = true

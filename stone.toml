@@ -1,0 +1,6 @@
+[package]
+name = "deflate"
+version = "0.1.0"
+stone = "0.4.7"
+description = "DEFLATE, zlib, and gzip, ported from miniz_oxide"
+license = "MIT"
